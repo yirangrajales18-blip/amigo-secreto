@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Amigo secreto virtual</title>
+<meta name="claude:search" content="Organizador de amigo secreto virtual. Escribes los nombres de los participantes, el presupuesto y la fecha, haces el sorteo y cada persona recibe un enlace privado que solo le revela a quién le regala. Diseño rojo intenso con un sobre dorado que se abre. También conocido como intercambio de regalos o Secret Santa.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#140b0d);--ink:light-dark(#1d1416,#f6eeee);--red:#b3122e;--deep:#7d0b20;--gold:#f2c14e;--line:light-dark(#ecdfe1,#3a2328)}
+:root{--soft:light-dark(#fbf3f4,#221417)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"DM Serif Display",Georgia,serif;font-weight:400;line-height:1.05;margin:0}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+header{background:var(--red);color:#fff}
+header h1{font-size:clamp(34px,6vw,52px)}
+header p{margin:8px 0 0;max-width:60ch;opacity:.92}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:28px}
+@media(max-width:800px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--soft);border:1px solid var(--line);border-radius:16px;padding:20px}
+h2{font-size:28px;margin-bottom:12px}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
+input,textarea{width:100%;font:16px Inter,system-ui,sans-serif;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+textarea{min-height:190px;resize:vertical}
+input:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.hint{font-size:13px;opacity:.75;margin:4px 0 0}
+button,.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:999px;border:0;font:600 16px Inter,system-ui,sans-serif;cursor:pointer;text-decoration:none}
+.primary{background:var(--red);color:#fff}.primary:hover{background:var(--deep)}
+.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.wa{background:#1f8f4e;color:#fff}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.err{color:var(--red);font-weight:600;min-height:1.5em;margin:10px 0 0}
+:root[data-theme=dark] .err{color:#ff8a9a}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .err{color:#ff8a9a}}
+ul.links{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+ul.links li{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+ul.links b{flex:1 1 140px;font-size:17px}
+ul.links button,ul.links .btn{min-height:44px;padding:0 14px;font-size:15px}
+.empty{text-align:center;padding:30px 10px;opacity:.8}
+.empty svg{width:120px;height:auto}
+/* reveal view */
+#reveal{display:none;min-height:100vh;background:var(--red);color:#fff;place-items:center;text-align:center}
+#reveal .wrap{max-width:520px}
+#reveal h1{font-size:clamp(32px,7vw,48px)}
+.env{width:min(320px,80vw);margin:28px auto;cursor:pointer;background:none;border:0;padding:0;min-height:0;display:block}
+.env svg{width:100%;height:auto;display:block}
+.flap{transform-origin:50% 0;transition:transform .6s ease}
+.open .flap{transform:scaleY(-1)}
+.tag{display:none;background:#fff;color:#1d1416;border-radius:18px;padding:24px;margin:20px auto 0;box-shadow:0 18px 40px rgba(0,0,0,.25)}
+.open+.tag,.tag.show{display:block}
+.tag .who{font-family:"DM Serif Display",Georgia,serif;font-size:clamp(36px,9vw,54px);color:var(--red);line-height:1.05;margin:6px 0 10px}
+.tag dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;text-align:left;margin:14px 0 0;font-size:15px}
+.tag dt{font-weight:700}.tag dd{margin:0}
+#reveal .hint{opacity:.85;color:#fff}
+@media(prefers-reduced-motion:reduce){.flap{transition:none}}
+</style>
+</head>
+<body>
+
+<div id="org">
+<header class="band"><div class="wrap">
+<h1>Amigo secreto virtual</h1>
+<p>Escribe los nombres, haz el sorteo y manda a cada persona su enlace. Cada enlace solo le muestra a quién le regala; ni tú como organizador lo ves.</p>
+</div></header>
+
+<main class="band"><div class="wrap grid">
+<section class="card">
+<h2>1. Datos del intercambio</h2>
+<label for="ev">Nombre del evento</label>
+<input id="ev" placeholder="Amigo secreto familia 2026">
+<div class="row">
+<div><label for="bud">Presupuesto</label><input id="bud" placeholder="$50.000"></div>
+<div><label for="dt">Fecha de entrega</label><input id="dt" placeholder="24 de diciembre"></div>
+</div>
+<label for="ppl">Participantes (uno por línea)</label>
+<textarea id="ppl" placeholder="Ana&#10;Carlos&#10;Lucía&#10;Pedro"></textarea>
+<p class="hint">Opcional: añade un deseo después de dos puntos, por ejemplo «Ana: libros o café». Se lo mostramos a quien le regale.</p>
+<label for="ex">Parejas que no deben tocarse (opcional)</label>
+<input id="ex" placeholder="Ana-Carlos, Lucía-Pedro">
+<p class="err" id="err" role="alert"></p>
+<div class="actions"><button class="primary" id="go">Hacer el sorteo</button><button class="ghost" id="clr">Empezar de nuevo</button></div>
+</section>
+
+<section class="card">
+<h2>2. Envía los enlaces</h2>
+<label for="base">Enlace público de esta página</label>
+<input id="base" placeholder="https://claude.ai/...">
+<p class="hint">Se rellena solo. Cámbialo únicamente si la página tiene otra dirección.</p>
+<div id="out" style="margin-top:16px"></div>
+</section>
+</div></main>
+</div>
+
+<div id="reveal" class="band"><div class="wrap">
+<h1 id="hi">Hola</h1>
+<p id="evname"></p>
+<button class="env" id="env" aria-label="Abrir sobre">
+<svg viewBox="0 0 320 220" aria-hidden="true">
+<rect x="10" y="40" width="300" height="170" rx="14" fill="#f2c14e"/>
+<path d="M10 200 L160 110 L310 200 Z" fill="#e0a92f"/>
+<path d="M10 54 L160 150 L310 54" fill="none" stroke="#c8921f" stroke-width="3"/>
+<g class="flap"><path d="M10 54 Q10 40 24 40 L296 40 Q310 40 310 54 L160 150 Z" fill="#f7d27a"/></g>
+<circle cx="160" cy="118" r="20" fill="#b3122e"/><path d="M152 118 l6 6 l11 -12" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>
+</svg>
+</button>
+<p class="hint" id="tap">Toca el sobre para descubrir a quién le regalas. Asegúrate de que nadie esté mirando.</p>
+<div class="tag" id="tag">
+<div>Tu amigo secreto es</div>
+<div class="who" id="who"></div>
+<dl id="info"></dl>
+</div>
+</div></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const KEY='amigo-secreto-v1';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MASK=[0x5a,0x13,0xc7,0x2e,0x91,0x44,0xb8,0x0d,0x6f,0xe2];
+const enc=o=>{const b=new TextEncoder().encode(JSON.stringify(o));return 's'+[...b].map((x,i)=>((x^MASK[i%10])&255).toString(16).padStart(2,'0')).join('')};
+const dec=h=>{try{const b=new Uint8Array(h.match(/../g).map((x,i)=>parseInt(x,16)^MASK[i%10]));return JSON.parse(new TextDecoder().decode(b))}catch(e){return null}};
+let state={ev:'',bud:'',dt:'',ppl:'',ex:'',base:(/^https?:/.test(location.href)&&!/claude/.test(location.host))?location.origin+location.pathname:'',links:[]};
+try{Object.assign(state,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}};
+['ev','bud','dt','ppl','ex','base'].forEach(k=>{$(k).value=state[k]||'';$(k).addEventListener('input',()=>{state[k]=$(k).value;save();if(k==='base')render()})});
+
+function parse(){
+  const seen=new Set(),list=[];
+  for(const line of state.ppl.split('\n')){
+    const [n,...w]=line.split(':');const name=n.trim();if(!name)continue;
+    const k=name.toLowerCase();if(seen.has(k))return {err:'El nombre «'+name+'» está repetido. Añade un apellido o inicial para distinguirlos.'};
+    seen.add(k);list.push({name,wish:w.join(':').trim()});
+  }
+  const ex=state.ex.split(',').map(p=>p.split('-').map(s=>s.trim().toLowerCase())).filter(p=>p.length===2&&p[0]&&p[1]);
+  return {list,ex};
+}
+function draw(list,ex){
+  const bad=(a,b)=>a===b||ex.some(([x,y])=>(x===list[a].name.toLowerCase()&&y===list[b].name.toLowerCase())||(y===list[a].name.toLowerCase()&&x===list[b].name.toLowerCase()));
+  for(let t=0;t<5000;t++){
+    const p=list.map((_,i)=>i);
+    for(let i=p.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[p[i],p[j]]=[p[j],p[i]]}
+    if(p.every((r,g)=>!bad(g,r)))return p;
+  }
+  return null;
+}
+function render(){
+  const out=$('out');
+  if(!state.links.length){out.innerHTML='<div class="empty"><svg viewBox="0 0 120 90" aria-hidden="true"><rect x="6" y="20" width="108" height="64" rx="8" fill="#f2c14e"/><path d="M6 28 L60 62 L114 28" fill="none" stroke="#c8921f" stroke-width="3"/></svg><p>Cuando hagas el sorteo, aquí aparecerá un enlace para cada participante.</p></div>';return}
+  const base=(state.base||'').trim().split('#')[0];
+  out.innerHTML='<ul class="links">'+state.links.map((l,i)=>{
+    const url=base?base+'#'+l.h:'';
+    const msg='Hola '+l.g+', este es tu enlace del amigo secreto 🎁 Ábrelo cuando estés solo: '+url;
+    return '<li><b>'+esc(l.g)+'</b><button class="ghost" data-i="'+i+'">Copiar enlace</button>'+(url?'<a class="btn wa" href="https://wa.me/?text='+encodeURIComponent(msg)+'" target="_blank" rel="noopener">WhatsApp</a>':'')+'</li>'}).join('')+'</ul>'+(base?'':'<p class="hint">Pega arriba el enlace público para poder copiar y enviar los enlaces.</p>')+'<p class="hint">Los resultados no se muestran aquí para que el organizador también pueda jugar.</p>';
+}
+$('out').addEventListener('click',async e=>{
+  const b=e.target.closest('button[data-i]');if(!b)return;
+  const base=(state.base||'').trim().split('#')[0];
+  if(!base){$('err').textContent='Primero pega el enlace público de esta página.';return}
+  const l=state.links[+b.dataset.i];
+  try{await navigator.clipboard.writeText(base+'#'+l.h);b.textContent='¡Copiado!'}catch(err){b.textContent='No se pudo copiar'}
+  setTimeout(()=>b.textContent='Copiar enlace',1800);
+});
+$('go').addEventListener('click',()=>{
+  $('err').textContent='';
+  const r=parse();if(r.err){$('err').textContent=r.err;return}
+  if(r.list.length<3){$('err').textContent='Hacen falta al menos 3 participantes.';return}
+  const p=draw(r.list,r.ex);
+  if(!p){$('err').textContent='Con esas parejas excluidas no hay sorteo posible. Quita alguna exclusión.';return}
+  state.links=r.list.map((g,i)=>{const rc=r.list[p[i]];return {g:g.name,h:enc({e:state.ev,b:state.bud,d:state.dt,g:g.name,r:rc.name,w:rc.wish})}});
+  save();render();
+});
+$('clr').addEventListener('click',()=>{
+  if($('clr').dataset.sure!=='1'){$('clr').dataset.sure='1';$('clr').textContent='¿Seguro? Toca otra vez';setTimeout(()=>{$('clr').dataset.sure='';$('clr').textContent='Empezar de nuevo'},3000);return}
+  state={ev:'',bud:'',dt:'',ppl:'',ex:'',base:state.base,links:[]};save();
+  ['ev','bud','dt','ppl','ex'].forEach(k=>$(k).value='');$('clr').dataset.sure='';$('clr').textContent='Empezar de nuevo';render();
+});
+
+function route(){
+  const h=location.hash.slice(1);
+  const d=h.startsWith('s')?dec(h.slice(1)):null;
+  $('org').style.display=d?'none':'';
+  $('reveal').style.display=d?'grid':'none';
+  if(!d){render();return}
+  $('hi').textContent='Hola, '+d.g;
+  $('evname').textContent=d.e||'Amigo secreto';
+  $('who').textContent=d.r;
+  const rows=[['Presupuesto',d.b],['Entrega',d.d],['Le gustaría',d.w]].filter(x=>x[1]);
+  $('info').innerHTML=rows.map(([k,v])=>'<dt>'+k+'</dt><dd>'+esc(v)+'</dd>').join('');
+  $('env').classList.remove('open');$('tag').classList.remove('show');$('tap').style.display='';
+}
+$('env').addEventListener('click',()=>{$('env').classList.add('open');$('tag').classList.add('show');$('tap').style.display='none'});
+addEventListener('hashchange',route);
+route();
+}
+</script>
+</body>
+</html>
