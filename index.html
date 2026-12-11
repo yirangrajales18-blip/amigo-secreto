@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Amigo secreto virtual</title>
-<meta name="claude:search" content="Organizador de amigo secreto virtual. Escribes los nombres de los participantes, el presupuesto y la fecha, haces el sorteo y cada persona recibe un enlace privado que solo le revela a quién le regala. Diseño rojo intenso con un sobre dorado que se abre. También conocido como intercambio de regalos o Secret Santa.">
+<meta name="description" content="Organizador de amigo secreto virtual con sorteo, enlaces privados y listas de deseos compartidas.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -58,6 +58,20 @@ ul.links button,ul.links .btn{min-height:44px;padding:0 14px;font-size:15px}
 .tag dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;text-align:left;margin:14px 0 0;font-size:15px}
 .tag dt{font-weight:700}.tag dd{margin:0}
 #reveal .hint{opacity:.85;color:#fff}
+#wl{display:none;margin:28px auto 0;text-align:left}
+#wl h2{color:#fff;font-size:30px;margin-bottom:6px}
+.wcards{display:grid;gap:12px;margin-top:14px}
+.wc{background:#fff;color:#1d1416;border-radius:14px;padding:14px 16px}
+.wc.me{outline:3px solid var(--gold)}
+.wc.rc{background:#fff4d6}
+.wc h3{margin:0 0 6px;font-size:17px}
+.wc ul{margin:0;padding-left:20px}
+.wc a{color:var(--red);overflow-wrap:anywhere}
+.wc .none{opacity:.6;font-size:14px;margin:0}
+.wc textarea{min-height:110px;background:#fff;color:#1d1416;border-color:#ddd}
+.wc .actions{margin-top:10px}
+.badge{display:inline-block;font-size:13px;font-weight:700;background:var(--red);color:#fff;border-radius:999px;padding:2px 10px;margin-left:6px;vertical-align:middle}
+.saved{font-size:14px;margin-left:8px}
 @media(prefers-reduced-motion:reduce){.flap{transition:none}}
 </style>
 </head>
@@ -80,7 +94,7 @@ ul.links button,ul.links .btn{min-height:44px;padding:0 14px;font-size:15px}
 </div>
 <label for="ppl">Participantes (uno por línea)</label>
 <textarea id="ppl" placeholder="Ana&#10;Carlos&#10;Lucía&#10;Pedro"></textarea>
-<p class="hint">Opcional: añade un deseo después de dos puntos, por ejemplo «Ana: libros o café». Se lo mostramos a quien le regale.</p>
+<p class="hint">Cada participante podrá escribir su propia lista de deseos desde su enlace, y todos verán las de todos. Si quieres, puedes empezarla tú: «Ana: libros, café».</p>
 <label for="ex">Parejas que no deben tocarse (opcional)</label>
 <input id="ex" placeholder="Ana-Carlos, Lucía-Pedro">
 <p class="err" id="err" role="alert"></p>
@@ -115,12 +129,20 @@ ul.links button,ul.links .btn{min-height:44px;padding:0 14px;font-size:15px}
 <div class="who" id="who"></div>
 <dl id="info"></dl>
 </div>
+<section id="wl" aria-live="polite">
+<h2>Listas de deseos</h2>
+<p class="hint">Escribe la tuya y mira las de los demás. Se actualiza solo.</p>
+<div class="wcards" id="wcards"></div>
+</section>
 </div></div>
 
 <script>
 {
 const $=id=>document.getElementById(id);
 const KEY='amigo-secreto-v1';
+const DB='https://amigo-secreto-deseos-default-rtdb.firebaseio.com';
+const api=(path,opt)=>fetch(DB+'/groups/'+path+'.json',opt).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
+const gidNew=()=>{const a='abcdefghijkmnpqrstuvwxyz23456789';let s='';const r=crypto.getRandomValues(new Uint8Array(14));for(const x of r)s+=a[x%a.length];return s};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const MASK=[0x5a,0x13,0xc7,0x2e,0x91,0x44,0xb8,0x0d,0x6f,0xe2];
 const enc=o=>{const b=new TextEncoder().encode(JSON.stringify(o));return 's'+[...b].map((x,i)=>((x^MASK[i%10])&255).toString(16).padStart(2,'0')).join('')};
@@ -166,13 +188,22 @@ $('out').addEventListener('click',async e=>{
   try{await navigator.clipboard.writeText(base+'#'+l.h);b.textContent='¡Copiado!'}catch(err){b.textContent='No se pudo copiar'}
   setTimeout(()=>b.textContent='Copiar enlace',1800);
 });
-$('go').addEventListener('click',()=>{
+$('go').addEventListener('click',async()=>{
   $('err').textContent='';
   const r=parse();if(r.err){$('err').textContent=r.err;return}
   if(r.list.length<3){$('err').textContent='Hacen falta al menos 3 participantes.';return}
   const p=draw(r.list,r.ex);
   if(!p){$('err').textContent='Con esas parejas excluidas no hay sorteo posible. Quita alguna exclusión.';return}
-  state.links=r.list.map((g,i)=>{const rc=r.list[p[i]];return {g:g.name,h:enc({e:state.ev,b:state.bud,d:state.dt,g:g.name,r:rc.name,w:rc.wish})}});
+  const gid=gidNew();
+  const wishes={};r.list.forEach((x,i)=>{if(x.wish)wishes[i]={t:x.wish.split(',').map(s=>s.trim()).filter(Boolean).join('\n'),u:Date.now()}});
+  $('go').disabled=true;$('go').textContent='Guardando...';
+  try{
+    await api(gid+'/info',{method:'PUT',body:JSON.stringify({e:state.ev||'Amigo secreto',people:r.list.map(x=>x.name),c:Date.now()})});
+    for(const i in wishes)await api(gid+'/wishes/'+i,{method:'PUT',body:JSON.stringify(wishes[i])});
+  }catch(e){$('err').textContent='No se pudo guardar el grupo en internet. Revisa la conexión y vuelve a intentarlo.';$('go').disabled=false;$('go').textContent='Hacer el sorteo';return}
+  $('go').disabled=false;$('go').textContent='Hacer el sorteo';
+  state.gid=gid;
+  state.links=r.list.map((g,i)=>{const rc=r.list[p[i]];return {g:g.name,h:enc({e:state.ev,b:state.bud,d:state.dt,g:g.name,r:rc.name,k:gid,i,j:p[i]})}});
   save();render();
 });
 $('clr').addEventListener('click',()=>{
@@ -191,10 +222,34 @@ function route(){
   $('evname').textContent=d.e||'Amigo secreto';
   $('who').textContent=d.r;
   const rows=[['Presupuesto',d.b],['Entrega',d.d],['Le gustaría',d.w]].filter(x=>x[1]);
+  cur=d;$('wl').style.display='none';$('wcards').innerHTML='';clearInterval(timer);
   $('info').innerHTML=rows.map(([k,v])=>'<dt>'+k+'</dt><dd>'+esc(v)+'</dd>').join('');
   $('env').classList.remove('open');$('tag').classList.remove('show');$('tap').style.display='';
 }
-$('env').addEventListener('click',()=>{$('env').classList.add('open');$('tag').classList.add('show');$('tap').style.display='none'});
+$('env').addEventListener('click',()=>{$('env').classList.add('open');$('tag').classList.add('show');$('tap').style.display='none';startWl()});
+let cur=null,timer=null,editing=false;
+const linkify=t=>{const e=esc(t);return /^https?:\/\/\S+$/.test(t.trim())?'<a href="'+esc(t.trim())+'" target="_blank" rel="noopener">'+e+'</a>':e};
+function startWl(){if(!cur||!cur.k)return;$('wl').style.display='block';loadWl();clearInterval(timer);timer=setInterval(loadWl,10000)}
+async function loadWl(){
+  if(editing)return;
+  let g;try{g=await api(cur.k)}catch(e){$('wcards').innerHTML='<p class="hint">No se pudieron cargar las listas. Revisa tu conexión.</p>';return}
+  if(!g||!g.info){$('wcards').innerHTML='<p class="hint">Este grupo no tiene listas de deseos.</p>';return}
+  const W=g.wishes||{};const ppl=g.info.people;
+  const order=[cur.i,cur.j,...ppl.map((_,i)=>i).filter(i=>i!==cur.i&&i!==cur.j)];
+  $('wcards').innerHTML=order.map(i=>{
+    const items=((W[i]&&W[i].t)||'').split('\n').map(s=>s.trim()).filter(Boolean);
+    if(i===cur.i)return '<div class="wc me"><h3>Tu lista<span class="badge">tú</span></h3><label for="mine">Una idea por línea (puedes pegar enlaces de tiendas)</label><textarea id="mine">'+esc(items.join('\n'))+'</textarea><div class="actions"><button class="primary" id="savew">Guardar mi lista</button><span class="saved" id="savedmsg"></span></div></div>';
+    return '<div class="wc'+(i===cur.j?' rc':'')+'"><h3>'+esc(ppl[i])+(i===cur.j?'<span class="badge">tu amigo secreto</span>':'')+'</h3>'+(items.length?'<ul>'+items.map(x=>'<li>'+linkify(x)+'</li>').join('')+'</ul>':'<p class="none">Todavía no ha escrito su lista.</p>')+'</div>';
+  }).join('');
+}
+$('wcards').addEventListener('focusin',e=>{if(e.target.id==='mine')editing=true});
+$('wcards').addEventListener('focusout',e=>{if(e.target.id==='mine')setTimeout(()=>{if(document.activeElement?.id!=='mine')editing=false},300)});
+$('wcards').addEventListener('click',async e=>{
+  if(e.target.id!=='savew')return;
+  const t=$('mine').value.split('\n').map(s=>s.trim()).filter(Boolean).join('\n').slice(0,1900);
+  $('savedmsg').textContent='Guardando...';
+  try{await api(cur.k+'/wishes/'+cur.i,{method:'PUT',body:JSON.stringify({t,u:Date.now()})});editing=false;$('savedmsg').textContent='¡Guardada!';setTimeout(loadWl,600)}catch(err){$('savedmsg').textContent='No se pudo guardar. Inténtalo otra vez.'}
+});
 addEventListener('hashchange',route);
 route();
 }
